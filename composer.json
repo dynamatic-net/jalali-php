@@ -1,0 +1,61 @@
+{
+    "name": "dynamatic/jalali",
+    "description": "Immutable, zero-dependency PHP Jalali (Solar Hijri / Shamsi) calendar engine with exact break-table math, strict validation, and multi-locale formatting.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "jalali",
+        "shamsi",
+        "persian",
+        "solar-hijri",
+        "calendar",
+        "date",
+        "datetime",
+        "immutable",
+        "dari",
+        "pashto",
+        "kurdish",
+        "tajik"
+    ],
+    "homepage": "https://github.com/dynamatic-net/jalali-php",
+    "support": {
+        "issues": "https://github.com/dynamatic-net/jalali-php/issues",
+        "source": "https://github.com/dynamatic-net/jalali-php"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "php-parallel-lint/php-parallel-lint": "^1.4",
+        "phpcompatibility/php-compatibility": "^10.0@alpha",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5 || ^12.0",
+        "squizlabs/php_codesniffer": "^4.0.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Dynamatic\\Jalali\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Dynamatic\\Jalali\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "lint:syntax": "parallel-lint src tests scripts",
+        "phpcs": "phpcs",
+        "phpstan": "phpstan analyse",
+        "test": "phpunit",
+        "bench": "php scripts/benchmark.php"
+    }
+}

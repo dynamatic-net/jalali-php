@@ -1,0 +1,29 @@
+# === Dependencies ===
+/vendor/
+/composer.lock
+
+# === Build Output ===
+/dist/
+
+# === Runtime & Cache ===
+/.phpunit.cache/
+/.phpunit.result.cache
+/.phpstan.cache/
+__pycache__/
+*.py[cod]
+*.log
+*.local
+
+# === Environment & Secrets ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# === OS Artifacts ===
+.DS_Store
+Thumbs.db
