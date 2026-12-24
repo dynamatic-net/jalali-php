@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a calendar conversion, parsing, formatting, or locale bug in dynamatic/jalali
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for reporting an issue! Including exact dates, timezones, and locales helps reproduce it quickly.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened vs. what you expected?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal PHP Reproduction
+      description: Paste a minimal PHP snippet reproducing the issue (input date/format, timezone, locale, and expected vs. actual output).
+      render: php
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Date / Locale / Timezone Context
+      placeholder: "e.g. 1404-12-29 / locale: fa / tz: Asia/Tehran"
+    validations:
+      required: false
+  - type: input
+    id: versions
+    attributes:
+      label: Environment
+      placeholder: "e.g. PHP 8.3.x, dynamatic/jalali 1.0.0"
+    validations:
+      required: true

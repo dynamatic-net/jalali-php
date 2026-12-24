@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation & Quickstart
+    url: https://github.com/dynamatic-net/jalali-php/blob/main/README.md
+    about: Read installation instructions, quickstart examples, bounds, and exception contracts.
+  - name: Security Vulnerability
+    url: https://github.com/dynamatic-net/jalali-php/security/advisories/new
+    about: Report security vulnerabilities privately via GitHub Security Advisories.

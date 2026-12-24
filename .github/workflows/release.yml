@@ -1,0 +1,169 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Verify & Create GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          # Verify the minimum supported PHP floor before publishing a release.
+          php-version: '8.2'
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run verification gates
+        run: |
+          composer lint:syntax
+          composer phpcs
+          composer phpstan
+          composer test
+
+      - name: Verify Packagist export-ignore archive hygiene
+        run: |
+          # Fail the release if any dev, test, CI, or internal file leaks into git archive.
+          git archive --format=zip HEAD -o /tmp/jalali-release-check.zip
+          unzip -Z1 /tmp/jalali-release-check.zip > /tmp/jalali-release-entries.txt
+          cat /tmp/jalali-release-entries.txt
+          unexpected="$(grep -Ev '^(CHANGELOG\.md|LICENSE|README\.md|composer\.json|src/([^/]+\.php)?)$' /tmp/jalali-release-entries.txt || true)"
+          rm -f /tmp/jalali-release-check.zip /tmp/jalali-release-entries.txt
+          if [ -n "$unexpected" ]; then
+            echo "Unexpected entries in release archive:" >&2
+            echo "$unexpected" >&2
+            exit 1
+          fi
+
+      - name: Build & verify standalone ZIP (no Composer)
+        run: |
+          rm -rf dist /tmp/jalali-standalone-stage /tmp/jalali-standalone-smoke
+          mkdir -p dist /tmp/jalali-standalone-stage/jalali
+
+          cp LICENSE /tmp/jalali-standalone-stage/jalali/LICENSE
+          cp src/*.php /tmp/jalali-standalone-stage/jalali/
+
+          cat > /tmp/jalali-standalone-stage/jalali/autoload.php << 'PHP'
+          <?php
+
+          declare(strict_types=1);
+
+          // Standalone PSR-4 autoloader for the flat jalali/ release layout (no Composer required).
+          spl_autoload_register(static function (string $class): void {
+              $prefix = 'Dynamatic\\Jalali\\';
+              if (!str_starts_with($class, $prefix)) {
+                  return;
+              }
+
+              // Allow only flat PHP class identifiers to prevent directory traversal.
+              $relative = substr($class, strlen($prefix));
+              if ($relative === '' || preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $relative) !== 1) {
+                  return;
+              }
+
+              $file = __DIR__ . '/' . $relative . '.php';
+              if (is_file($file)) {
+                  require $file;
+              }
+          });
+          PHP
+
+          php -l /tmp/jalali-standalone-stage/jalali/autoload.php
+          (cd /tmp/jalali-standalone-stage && zip -rq "${GITHUB_WORKSPACE}/dist/jalali-php.zip" jalali)
+
+          unzip -Z1 dist/jalali-php.zip > /tmp/jalali-standalone-entries.txt
+          cat /tmp/jalali-standalone-entries.txt
+          unexpected="$(grep -Ev '^jalali/(LICENSE|autoload\.php|[^/]+\.php)?$' /tmp/jalali-standalone-entries.txt || true)"
+          if [ -n "$unexpected" ]; then
+            echo "Unexpected entries in standalone ZIP:" >&2
+            echo "$unexpected" >&2
+            exit 1
+          fi
+
+          mkdir -p /tmp/jalali-standalone-smoke
+          unzip -q dist/jalali-php.zip -d /tmp/jalali-standalone-smoke
+          php -r '
+            declare(strict_types=1);
+            require_once "/tmp/jalali-standalone-smoke/jalali/autoload.php";
+
+            use Dynamatic\Jalali\ArabicNormalizer;
+            use Dynamatic\Jalali\CalendarMath;
+            use Dynamatic\Jalali\Digits;
+            use Dynamatic\Jalali\FormatOptions;
+            use Dynamatic\Jalali\FormatTokenizer;
+            use Dynamatic\Jalali\JalaliDate;
+            use Dynamatic\Jalali\LocaleNames;
+            use Dynamatic\Jalali\PersianFormatNormalizer;
+
+            // Verify every shipped class resolves through autoload.php.
+            foreach ([
+                ArabicNormalizer::class,
+                CalendarMath::class,
+                Digits::class,
+                FormatOptions::class,
+                FormatTokenizer::class,
+                JalaliDate::class,
+                LocaleNames::class,
+                PersianFormatNormalizer::class,
+            ] as $className) {
+                if (!class_exists($className)) {
+                    throw new RuntimeException("Failed to autoload {$className}");
+                }
+            }
+
+            if (CalendarMath::toJalali(2025, 3, 21) !== [1404, 1, 1]) {
+                throw new RuntimeException("CalendarMath::toJalali failed");
+            }
+            if (CalendarMath::toGregorian(1403, 12, 30) !== [2025, 3, 20]) {
+                throw new RuntimeException("CalendarMath::toGregorian failed");
+            }
+            $fa = new FormatOptions(locale: "fa", persianDigits: true, normalizeOrder: true);
+            $d = JalaliDate::fromGregorian(2025, 3, 21, 14, 30, 0, new DateTimeZone("Asia/Tehran"));
+            if ($d->format("l, F j, Y", $fa) !== "جمعه، ۱ فروردین ۱۴۰۴") {
+                throw new RuntimeException("JalaliDate::format failed");
+            }
+            if (LocaleNames::months("fa")[0] !== "فروردین") {
+                throw new RuntimeException("LocaleNames failed");
+            }
+            if (Digits::toPersian("1404") !== "۱۴۰۴") {
+                throw new RuntimeException("Digits failed");
+            }
+            if (ArabicNormalizer::normalize("كلاس") !== "کلاس") {
+                throw new RuntimeException("ArabicNormalizer failed");
+            }
+
+            // Ensure invalid or traversal-like class names are safely ignored.
+            if (class_exists("Dynamatic\\Jalali\\..\\CalendarMath")) {
+                throw new RuntimeException("Autoloader traversal guard failed");
+            }
+            if (class_exists("Dynamatic\\Jalali\\Sub\\CalendarMath")) {
+                throw new RuntimeException("Autoloader nested-namespace guard failed");
+            }
+            echo "Standalone ZIP smoke test PASSED.\n";
+          '
+          rm -rf /tmp/jalali-standalone-stage /tmp/jalali-standalone-smoke /tmp/jalali-standalone-entries.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          # Packagist consumes the Git tag source archive directly; jalali-php.zip is for non-Composer installs.
+          files: dist/jalali-php.zip
+          fail_on_unmatched_files: true
+          generate_release_notes: true
