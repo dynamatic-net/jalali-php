@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Verify & Create GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          # Verify the minimum supported PHP floor before publishing a release.
+          php-version: '8.2'
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run verification gates
+        run: |
+          composer lint:syntax
+          composer phpcs
+          composer phpstan
+          composer test
+
+      - name: Verify Packagist export-ignore archive hygiene
+        run: |
+          # Fail the release if any dev, test, CI, or internal file leaks into git archive.
+          git archive --format=zip HEAD -o /tmp/jalali-release-check.zip
+          unzip -Z1 /tmp/jalali-release-check.zip > /tmp/jalali-release-entries.txt
+          cat /tmp/jalali-release-entries.txt
+          unexpected="$(grep -Ev '^(CHANGELOG\.md|LICENSE|README\.md|composer\.json|src/([^/]+\.php)?)$' /tmp/jalali-release-entries.txt || true)"
+          rm -f /tmp/jalali-release-check.zip /tmp/jalali-release-entries.txt
+          if [ -n "$unexpected" ]; then
+            echo "Unexpected entries in release archive:" >&2
+            echo "$unexpected" >&2
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          # Packagist consumes the Git tag source archive directly; no custom ZIP upload needed.
+          generate_release_notes: true

@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Match PHP 8.2 floor through 8.6; fail-fast is false so an upstream
+        # dev-dependency lag on 8.6 never hides results for 8.2-8.5.
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check PHP syntax
+        run: composer lint:syntax
+
+      - name: Run PHPCS (PSR-12 & PHPCompatibility)
+        run: composer phpcs
+
+      - name: Run PHPStan (level max)
+        run: composer phpstan
+
+      - name: Run PHPUnit
+        run: composer test

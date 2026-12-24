@@ -1,0 +1,29 @@
+name: Feature Request
+description: Propose an enhancement to dynamatic/jalali
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Note that `dynamatic/jalali` keeps zero runtime dependencies and zero PHP extension requirements (no `ext-mbstring`).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What problem does this solve for PHP developers using Jalali dates?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API / Behavior
+      description: Describe the expected method signature, return value, and exception behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Scope & Dependency Impact
+      description: Confirm whether this can be implemented in pure PHP >= 8.2 without external dependencies or breaking immutability.
+    validations:
+      required: false
