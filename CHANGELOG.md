@@ -5,14 +5,23 @@ All notable changes to `dynamatic/jalali` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-26
+
+### Added
+
+- **Standalone release ZIP (`jalali-php.zip`):** Attach a Composer-free archive containing `jalali/autoload.php`, `jalali/LICENSE`, and the 8 PHP class files to every GitHub Release, verified with an automated autoload and traversal-guard smoke test in `release.yml`.
+
+### Changed
+
+- **Documentation & badges:** Document both standalone ZIP and Composer/Packagist installation in `README.md`, and switch the version badge to the live Packagist badge.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added
 
-- **Project scaffold, QA & standalone release ZIP:**
+- **Project scaffold & QA pipeline:**
   - Zero-dependency `composer.json` (`"require": { "php": ">=8.2" }`, no `ext-mbstring`, MIT license).
   - Strict QA configuration: `phpcs.xml.dist` (`PSR-12` + `PHPCompatibility` `8.2-`), `phpstan.neon` (`level: max`), `phpunit.xml.dist` (strict flags, excludes `@group benchmark`), and GitHub Actions CI matrix across PHP `8.2`–`8.6`.
-  - Composer-free standalone release asset `jalali-php.zip` (`jalali/autoload.php`, `jalali/LICENSE`, and the 8 PHP class files) built, verified, and smoke-tested in `release.yml`.
 - **Exact break-table calendar math:**
   - `CalendarMath` covering the bijective range `1178-01-01..1633-12-29` SH ↔ `1799-03-21..2255-03-20` CE (JDN `2378211..2544760`, `166,550` consecutive days with `0` round-trip mismatches; plus `73,414`-day `1900–2100` CE round-trip verification).
   - Explicit `\OutOfRangeException` outside verified bounds and `\InvalidArgumentException` on impossible Jalali or Gregorian dates (including century non-leap years `1900` and `2100`).

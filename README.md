@@ -320,9 +320,13 @@ composer bench               # Run conversion throughput benchmark
 
 Full release history is maintained in [CHANGELOG.md](CHANGELOG.md).
 
+### v1.0.1
+
+- **Standalone Release ZIP:** Added `jalali-php.zip` (`jalali/autoload.php`, `jalali/LICENSE`, and the 8 PHP class files) as a GitHub Release asset for Composer-free projects, verified with an automated smoke test in `release.yml`.
+- **Documentation & Badges:** Added standalone ZIP and Composer/Packagist quick-start instructions and switched the version badge to the live Packagist badge.
+
 ### v1.0.0
 
 - **Calendar Engine:** Released zero-dependency `CalendarMath` covering `1178-01-01..1633-12-29` SH (`166,550` verified days) with strict bounds and century leap-year validation.
 - **Value Object & Formatting:** Added immutable `JalaliDate` (`UTC` default), `FormatOptions`, escape-aware `PersianFormatNormalizer`, byte-level `FormatTokenizer`, and strict `parse()` / `fromFormat()` parsers.
 - **Localization & Text:** Shipped `LocaleNames` (`fa`, `fa-AF`, `ps`, `ckb`, `tg`, `en`), `Digits`, and ZWNJ-safe `ArabicNormalizer`, plus shared parity fixture `tests/fixtures/jalali-vectors.json`.
-- **Distribution:** Published on Packagist (`dynamatic/jalali`) alongside a Composer-free standalone `jalali-php.zip` release asset (`jalali/autoload.php`, `jalali/LICENSE`, and the 8 PHP class files).
